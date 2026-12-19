@@ -1843,6 +1843,131 @@
   padding: 0 1rem 0.5rem;
 }
 
+/* ── Notification tray QR code & pinned promo strip ──────────────────────────────────────────── */
+
+:root[data-shell='portal'] .discovery-tray-qr-frame {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0.25rem;
+  border: 1px solid var(--portal-stroke-hairline);
+  border-radius: var(--portal-radius-surface);
+  background-color: var(--portal-raw-pure-white);
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-placeholder {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--portal-radius-control);
+  background-color: color-mix(in srgb, var(--portal-raw-black) 8%, transparent);
+}
+
+:root[data-shell='portal'] .discovery-tray-card-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--portal-stroke-hairline);
+  border-radius: var(--portal-radius-surface);
+  background-color: var(--portal-surface-elevated);
+}
+
+:root[data-shell='portal'] .discovery-tray-card-qr-caption {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--portal-text-secondary);
+  font-family: var(--portal-font-body);
+  font-size: var(--portal-type-meta-size);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+:root[data-shell='portal'] .discovery-tray-promo {
+  padding: 0.5rem 1rem 0;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding-block: 0.75rem;
+  padding-inline: 0.875rem 2.75rem;
+  border: 1px solid var(--portal-stroke-hairline);
+  border-radius: var(--portal-radius-sheet-card);
+  background-color: var(--portal-surface-card);
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo-head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo-glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--portal-text-tertiary);
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo-glyph > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo-title {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--portal-text-primary);
+  font-family: var(--portal-font-body);
+  font-size: var(--portal-type-body-size);
+  font-weight: var(--portal-weight-medium);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo-summary {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--portal-text-secondary);
+  font-family: var(--portal-font-body);
+  font-size: var(--portal-type-meta-size);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo-link {
+  align-self: flex-start;
+  margin-block-start: 0.125rem;
+}
+
+:root[data-shell='portal'] .discovery-tray-qr-promo:hover .discovery-tray-card-clear,
+:root[data-shell='portal'] .discovery-tray-qr-promo:focus-within .discovery-tray-card-clear {
+  opacity: 1;
+}
+
 :root[data-shell='portal'] .discovery-tray-footer {
   display: flex;
   align-items: center;

@@ -25,6 +25,7 @@ import { NEW_CHAT_ROUTE } from '../routes'
 
 import { useDiscoveryCopy } from './discovery-copy'
 import { EditorialTrayCard, notificationTray, TrayItemClearContext, TrayItemReadContext, TrayTipContext } from './tray-items'
+import { $trayMobileQrDismissed, MOBILE_APP_DOWNLOAD_URL, TrayQrPromo } from './tray-qr'
 
 /** The header ×'s tooltip, in the one-open-tip ledger the tray shares with its cards. */
 const CLOSE_TRAY_TIP = 'close-tray'
@@ -45,6 +46,7 @@ export function NotificationBell() {
   const editorialUnseen = useStore($editorialUnseen)
   const renameReopenable = useStore($renameSplashReopenable)
   const firstTimeReopenable = useStore($firstTimeSplashReopenable)
+  const mobileQrDismissed = useStore($trayMobileQrDismissed)
   const width = useStore($globalNavEffectiveWidth)
   const compact = useStore($widthClass) === 'compact'
   const collapsed = globalNavProgress(width) === 0 || compact
@@ -283,6 +285,22 @@ export function NotificationBell() {
               >
                 {copy.tray.openIntroduction}
               </Button>
+            </div>
+          )}
+          {!mobileQrDismissed && (
+            <div className="discovery-tray-promo">
+              <TrayQrPromo
+                actionLabel={copy.mobileApp.action}
+                headline={copy.mobileApp.title}
+                onDismiss={() => {
+                  $trayMobileQrDismissed.set(true)
+                  listRef.current?.focus({ preventScroll: true })
+                }}
+                onOpenLink={closeTray}
+                qrLabel={copy.mobileApp.qrLabel}
+                summary={copy.mobileApp.description}
+                url={MOBILE_APP_DOWNLOAD_URL}
+              />
             </div>
           )}
           <footer className="discovery-tray-footer">

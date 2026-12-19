@@ -45,6 +45,8 @@ import { refOf, selectRoutine } from '../routines/routines-store'
 
 import { useDiscoveryCopy } from './discovery-copy'
 import { useFirstTimeCopy } from './first-time-copy'
+import { type TrayCardQr, TrayQrAttachment } from './tray-qr'
+import { TrayTipContext, type TrayTipState } from './tray-tip-context'
 import { useUsageStatsCopy } from './usage-stats-copy'
 
 export interface TrayCardProps {
@@ -73,15 +75,7 @@ export const TrayItemClearContext = createContext<(() => void) | null>(null)
 /** Marks the row's current announcement read (the tray provides it per row). */
 export const TrayItemReadContext = createContext<(() => void) | null>(null)
 
-/** The one tooltip open in the tray at a time. The tray owns it so Escape closes a tip (the
- *  header's × or any card's ×) before it closes the tray. A card rendered outside the tray keeps
- *  its tip uncontrolled. */
-export interface TrayTipState {
-  openId: null | string
-  setOpenId: (id: null | string) => void
-}
-
-export const TrayTipContext = createContext<TrayTipState | null>(null)
+export { TrayTipContext, type TrayTipState }
 
 export type TrayCtaEmphasis = 'primary' | 'secondary' | 'tertiary'
 
@@ -94,6 +88,8 @@ export interface TrayCardData {
   sourceLabel?: string
   publishedAt?: string
   badge?: { label: string; tone: FreeTierNoticeTone }
+  /** Optional scannable QR code attached to the card (reusable across native and editorial cards). */
+  qr?: TrayCardQr
   cta?: { label: string; run: () => void; emphasis?: TrayCtaEmphasis; external?: boolean }
   /** An item with its own way out (it answers a question, say) overrides the tray's clear. */
   dismiss?: { label: string; run: () => void }
@@ -216,6 +212,7 @@ export function TrayCard({ data, onRead, unseen }: { data: TrayCardData; onRead?
       <div className="discovery-tray-card-content">
         <TrayCardHeading badge={data.badge} headline={data.headline} unseen={unseen} />
         <TrayCardLines sourceLabel={data.sourceLabel} summary={data.summary} />
+        {data.qr && <TrayQrAttachment qr={data.qr} />}
         <TrayCardFoot
           cta={data.cta}
           emphasis={ctaEmphasis(data, unseen)}

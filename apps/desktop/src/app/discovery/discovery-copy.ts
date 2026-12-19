@@ -39,6 +39,12 @@ export interface DiscoveryCopy {
   }
   renameItem: { title: string; description: string; action: string }
   updateItem: { title: string; description: string; action: string }
+  mobileApp: {
+    title: string
+    description: string
+    qrLabel: string
+    action: string
+  }
   /** A routine finished with a result: the card's title is the routine's name, this its line. */
   routineResult: { description: (agent: string, when: string) => string; action: string }
   newVersion: {
@@ -97,6 +103,12 @@ const en: DiscoveryCopy = {
     action: 'Open'
   },
   updateItem: { title: 'Update available', description: 'Install when you’re ready', action: 'Update' },
+  mobileApp: {
+    title: 'Get the mobile app',
+    description: 'Scan to keep chatting with your agents on your phone',
+    qrLabel: 'QR code to download the Hermes mobile app',
+    action: 'Open link'
+  },
   routineResult: { description: (agent, when) => `${agent} · finished ${when}`, action: 'Open' },
   newVersion: {
     eyebrow: 'Update ready',
@@ -155,6 +167,12 @@ const fr: DiscoveryCopy = {
     action: 'Ouvrir'
   },
   updateItem: { title: 'Mise à jour disponible', description: 'Installez quand vous voulez', action: 'Mettre à jour' },
+  mobileApp: {
+    title: 'Télécharger l’app mobile',
+    description: 'Scannez pour continuer vos discussions sur votre téléphone',
+    qrLabel: 'Code QR pour télécharger l’app mobile Hermes',
+    action: 'Ouvrir le lien'
+  },
   routineResult: { description: (agent, when) => `${agent} · terminé ${when}`, action: 'Ouvrir' },
   newVersion: {
     eyebrow: 'Mise à jour prête',
@@ -213,6 +231,12 @@ const de: DiscoveryCopy = {
     action: 'Öffnen'
   },
   updateItem: { title: 'Update verfügbar', description: 'Installier es, wann du willst', action: 'Aktualisieren' },
+  mobileApp: {
+    title: 'Mobile App holen',
+    description: 'Scannen, um auf dem Handy mit deinen Agenten weiterzuchatten',
+    qrLabel: 'QR-Code zum Herunterladen der Hermes Mobile App',
+    action: 'Link öffnen'
+  },
   routineResult: { description: (agent, when) => `${agent} · fertig ${when}`, action: 'Öffnen' },
   newVersion: {
     eyebrow: 'Update bereit',
@@ -271,6 +295,12 @@ const es: DiscoveryCopy = {
     action: 'Abrir'
   },
   updateItem: { title: 'Actualización disponible', description: 'Instálala cuando quieras', action: 'Actualizar' },
+  mobileApp: {
+    title: 'Descarga la app móvil',
+    description: 'Escanea para seguir chateando con tus agentes en el teléfono',
+    qrLabel: 'Código QR para descargar la app móvil de Hermes',
+    action: 'Abrir enlace'
+  },
   routineResult: { description: (agent, when) => `${agent} · terminado ${when}`, action: 'Abrir' },
   newVersion: {
     eyebrow: 'Actualización lista',
@@ -329,6 +359,12 @@ const ja: DiscoveryCopy = {
     action: '開く'
   },
   updateItem: { title: 'アップデートあり', description: '準備ができたらインストール', action: 'アップデート' },
+  mobileApp: {
+    title: 'モバイルアプリを入手',
+    description: 'スキャンしてスマートフォンでエージェントとチャットを続けましょう',
+    qrLabel: 'Hermes モバイルアプリをダウンロードする QR コード',
+    action: 'リンクを開く'
+  },
   routineResult: { description: (agent, when) => `${agent} · ${when} 完了`, action: '開く' },
   newVersion: {
     eyebrow: 'アップデート準備完了',
@@ -387,6 +423,12 @@ const zh: DiscoveryCopy = {
     action: '打开'
   },
   updateItem: { title: '有可用更新', description: '准备好时再安装', action: '更新' },
+  mobileApp: {
+    title: '获取移动应用',
+    description: '扫码在手机上继续与你的智能体对话',
+    qrLabel: '下载 Hermes 移动应用的二维码',
+    action: '打开链接'
+  },
   routineResult: { description: (agent, when) => `${agent} · ${when} 完成`, action: '打开' },
   newVersion: {
     eyebrow: '更新已就绪',
@@ -445,6 +487,12 @@ const zhHant: DiscoveryCopy = {
     action: '開啟'
   },
   updateItem: { title: '有可用更新', description: '準備好時再安裝', action: '更新' },
+  mobileApp: {
+    title: '取得行動應用程式',
+    description: '掃描以在手機上繼續與你的智慧體對話',
+    qrLabel: '下載 Hermes 行動應用程式的 QR 碼',
+    action: '開啟連結'
+  },
   routineResult: { description: (agent, when) => `${agent} · ${when} 完成`, action: '開啟' },
   newVersion: {
     eyebrow: '更新已就緒',
@@ -504,6 +552,12 @@ const ru: DiscoveryCopy = {
     action: 'Открыть'
   },
   updateItem: { title: 'Доступно обновление', description: 'Установите, когда будете готовы', action: 'Обновить' },
+  mobileApp: {
+    title: 'Мобильное приложение',
+    description: 'Отсканируйте, чтобы продолжить общение с агентами на телефоне',
+    qrLabel: 'QR-код для загрузки мобильного приложения Hermes',
+    action: 'Открыть ссылку'
+  },
   routineResult: { description: (agent, when) => `${agent} · завершено ${when}`, action: 'Открыть' },
   newVersion: {
     eyebrow: 'Обновление готово',
@@ -562,6 +616,12 @@ const ar: DiscoveryCopy = {
     action: 'فتح'
   },
   updateItem: { title: 'تحديث متاح', description: 'ثبّته عندما تكون جاهزًا', action: 'تحديث' },
+  mobileApp: {
+    title: 'احصل على تطبيق الجوال',
+    description: 'امسح الرمز لمواصلة الدردشة مع وكلائك على هاتفك',
+    qrLabel: 'رمز QR لتنزيل تطبيق Hermes للجوال',
+    action: 'فتح الرابط'
+  },
   routineResult: { description: (agent, when) => `${agent} · اكتمل ${when}`, action: 'فتح' },
   newVersion: {
     eyebrow: 'التحديث جاهز',
