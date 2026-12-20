@@ -75,6 +75,10 @@ FAL_FAMILIES: dict[str, dict[str, Any]] = {
     "seedance-2.0": _family("Seedance 2.0", "~60-120s", "premium", "ByteDance. Cinematic, synchronized audio + lip-sync, 4-15s.",  # no "auto" aspect, no `seed`
                             "bytedance/seedance-2.0/text-to-video", "bytedance/seedance-2.0/image-to-video", aspect_ratios=_SIX_ASPECTS,
                             resolutions=("480p", "720p", "1080p"), durations=(4, 15), audio=True, end_image=True),
+    "seedance-2.6": _family("Seedance 2.6", "~60-300s", "premium", "Direct FAL. Native audio, 4-30s, up to 4K.",
+                            "bytedance/seedance-2.6/text-to-video", "bytedance/seedance-2.6/image-to-video", aspect_ratios=_SIX_ASPECTS,
+                            image_drop_keys=("aspect_ratio",), resolutions=("720p", "1080p", "4k"), resolution_aliases={"2160p": "4k"},
+                            durations=(4, 30), audio=True, end_image=True, direct_only=True),
     "seedance-2.5": _family("Seedance 2.5", "~60-180s", "premium", "ByteDance flagship. Native 30s single-pass, audio in the same latent space, lip-sync.",
                             "bytedance/seedance-2.5/text-to-video", "bytedance/seedance-2.5/image-to-video", aspect_ratios=_SIX_ASPECTS,
                             image_drop_keys=("aspect_ratio",), resolutions=("480p", "720p"), durations=(4, 30), audio=True, end_image=True),  # i2v aspect is "auto" only
@@ -349,7 +353,10 @@ def _resolve_family(explicit: Optional[str]) -> tuple[str, dict[str, Any]]:
     if not fid:
         raise ValueError(f"Unknown FAL video family {selected!r} selected by {source}. "
                          f"Known families: {', '.join(FAL_FAMILIES)}. Choose one in `hermes tools` → Video Generation.")
-    return fid, FAL_FAMILIES[fid]
+    family = FAL_FAMILIES[fid]
+    if family.get("direct_only") and _managed_route():
+        raise ValueError(f"{family['display']} requires direct FAL access. Select FAL with a FAL_KEY or choose another model.")
+    return fid, family
 
 
 def _build_payload(family: dict[str, Any], *, prompt: str, image_url: Optional[str], duration: Optional[int], aspect_ratio: str,
@@ -634,7 +641,7 @@ class FALVideoGenProvider(VideoGenProvider):
                  **({"camera_motions": list(c)} if (c := meta["camera_motions"]) else {}),
                  **({"default_duration": meta["default_duration"]} if meta.get("default_duration") else {}),
                  **_reference_capabilities(fid, meta, managed=managed)}
-                for fid, meta in FAL_FAMILIES.items()]
+                for fid, meta in FAL_FAMILIES.items() if not (managed and meta.get("direct_only"))]
 
     def default_model(self) -> Optional[str]:
         # Tool dispatch supplies this as an explicit model: retain even an invalid configured

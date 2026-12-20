@@ -209,6 +209,7 @@ Passing any reference list routes the FAL job to the family's reference-to-video
 | `grok-imagine-1.5` | 7 / 0 / 0 (at least 1 image; 480p or 720p) | behind `grok_15_reference_billing` |
 | `happy-horse` | 9 / 0 / 0 (at least 1 image) | 9 images (at least 1) |
 | `seedance-2.0`, `seedance-2.0-mini`, `seedance-2.0-fast` | 9 / 3 / 3 (12 files; audio needs an image or video) | not yet |
+| `seedance-2.6` (direct FAL only; 4–30 seconds, 720p/1080p/4k, optional end frame for image-to-video) | 30 / 10 / 10 (50 files in all) | not yet |
 | `seedance-2.5` | 30 / 10 / 10 (50 files in all) | not yet |
 
 "Not yet" means the managed gateway has no rule for that reference endpoint, so the route refuses the request. A reference kind outside these limits is refused with the reason; nothing is dropped. Blank or non-string list entries, and a blank `end_image_url` or `camera_motion`, are refused rather than ignored. Local files and `data:` URLs are uploaded first (fal storage on the direct route, the gateway's fal CDN route on the managed one), and every file of every kind is read and checked before the first upload.

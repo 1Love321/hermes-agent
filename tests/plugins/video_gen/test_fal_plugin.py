@@ -20,6 +20,21 @@ def _reset_registry(monkeypatch):
     video_gen_registry._reset_for_tests()
 
 
+def test_seedance_26_direct_video_payloads():
+    from plugins.video_gen.fal import _build_payload, _resolve_family, references
+
+    fid, family = _resolve_family("bytedance/seedance-2.6/text-to-video")
+    assert fid == "seedance-2.6"
+    assert references.limits(fid, managed=False) == {"image": 30, "video": 10, "audio": 10}
+    assert not references.limits(fid, managed=True)
+    for start in (None, "https://example.org/start.png"):
+        payload = _build_payload(family, prompt="spin", image_url=start, duration=30, aspect_ratio="9:16",
+                                 resolution="4k", negative_prompt="noise", audio=False, seed=7,
+                                 end_image_url="https://example.org/end.png" if start else None)
+        assert payload == {"prompt": "spin", "duration": "30", "resolution": "4k", "generate_audio": False,
+                           **({"image_url": start, "end_image_url": "https://example.org/end.png"} if start else {"aspect_ratio": "9:16"})}
+
+
 def test_kling_v3_standard_and_pro_payload_shape():
     """Kling 3.0 (v3 standard/pro): start_image_url on i2v, aspect_ratio
     dropped on i2v (schema derives it from the image), no seed/resolution

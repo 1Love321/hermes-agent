@@ -114,6 +114,8 @@ REFERENCE_SPECS: dict[str, RefSpec] = {
     "seedance-2.0-mini": _seedance_20("bytedance/seedance-2.0/mini/reference-to-video"),
     "seedance-2.0-fast": _seedance_20("bytedance/seedance-2.0/fast/reference-to-video"),
     # Seedance 2.5 publishes counts only in its field descriptions: 30 images, 10 videos, 10 clips, 50 files in all.
+    "seedance-2.6": RefSpec("bytedance/seedance-2.6/reference-to-video", _SEEDANCE_KEYS, {"image": 30, "video": 10, "audio": 10},
+                            max_total=50),
     "seedance-2.5": RefSpec("bytedance/seedance-2.5/reference-to-video", _SEEDANCE_KEYS, {"image": 30, "video": 10, "audio": 10},
                             max_total=50),
 }

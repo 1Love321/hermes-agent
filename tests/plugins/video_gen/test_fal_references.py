@@ -79,6 +79,10 @@ def test_reference_jobs_use_the_reference_endpoint_and_the_routes_field_names(mo
     # Specs for families another catalog PR adds are exercised once that row exists here.
     for family_id, spec in ((f, s) for f, s in references.REFERENCE_SPECS.items() if f in fal_plugin.FAL_FAMILIES):
         limits = references.limits(family_id, managed=managed)
+        if managed and fal_plugin.FAL_FAMILIES[family_id].get("direct_only"):
+            assert family_id not in rows and not limits
+            assert not provider.generate("waves", model=family_id)["success"] and not jobs
+            continue
         monkeypatch.setenv("FAL_VIDEO_MODEL", family_id)
         caps = provider.capabilities()
         for kind, cap in references.CAPABILITY_KEYS.items():
