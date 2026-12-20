@@ -396,7 +396,7 @@ def _build_payload(family: dict[str, Any], *, prompt: str, image_url: Optional[s
 
 def _takes_end_image(family: dict[str, Any], *, managed: bool) -> bool:
     """End frame on this route: ``end_image_rollout`` names the managed rollout switch a family's gateway support depends on."""
-    return bool(family["end_image"]) and (not managed or references.rollout_enabled(family.get("end_image_rollout")))
+    return bool(family["end_image"]) and (not managed or (not family.get("direct_only") and references.rollout_enabled(family.get("end_image_rollout"))))
 
 
 def _end_image_pending(family: dict[str, Any], *, managed: bool) -> Optional[str]:
@@ -632,9 +632,11 @@ class FALVideoGenProvider(VideoGenProvider):
             return False
 
     def list_models(self) -> list[dict[str, Any]]:
+        return self.list_models_for_route(managed=_managed_route())
+
+    def list_models_for_route(self, *, managed: bool) -> list[dict[str, Any]]:
         # Per-model end-frame / camera / reference support (for the active route) so a capability-driven UI shows those
         # controls only where they apply.
-        managed = _managed_route()
         return [{"id": fid, **{k: meta[k] for k in ("display", "speed", "strengths", "price", "tier")}, "modalities": _modalities(meta),
                  **({"min_duration": min(d), "max_duration": max(d)} if (d := meta["durations"]) else {}),
                  "supports_end_image": _takes_end_image(meta, managed=managed),

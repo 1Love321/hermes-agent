@@ -176,7 +176,7 @@ def _resolve_toolset_model_plugin(ts_key: str, provider_row: dict) -> Optional[s
     return None
 
 
-def _toolset_model_catalog(ts_key: str, plugin_name: str, config: dict):
+def _toolset_model_catalog(ts_key: str, plugin_name: str, config: dict, managed: Optional[bool] = None):
     """Return ``(catalog_dict, default_model)`` for a toolset's plugin backend or, for an image row's
     ``imagegen_backend`` (``fal``, the managed ``nous`` union), that backend's catalog."""
     from hermes_cli.tools_config import IMAGEGEN_BACKENDS, _plugin_image_gen_catalog, _plugin_video_gen_catalog
@@ -186,7 +186,7 @@ def _toolset_model_catalog(ts_key: str, plugin_name: str, config: dict):
         if backend:
             return backend["catalog_fn"](config)
         return _plugin_image_gen_catalog(plugin_name)
-    return _plugin_video_gen_catalog(plugin_name)
+    return _plugin_video_gen_catalog(plugin_name, managed=managed)
 
 
 def _category_providers(ts_key: str, config: dict) -> list:
@@ -482,7 +482,7 @@ async def get_toolset_models(
             if not plugin:
                 return None
 
-            catalog, default_model = _toolset_model_catalog(name, plugin, config)
+            catalog, default_model = _toolset_model_catalog(name, plugin, config, bool(row.get("managed_nous_feature")))
             current = None
             if _is_provider_active(row, config, force_fresh=True):
                 section_cfg = config.get(section)
@@ -525,10 +525,10 @@ async def select_toolset_model(
             config = load_config()
             row = _find_toolset_provider_row(name, config, body.provider)
             plugin = _resolve_toolset_model_plugin(name, row) if row else None
-            if not plugin:
+            if not row or not plugin:
                 raise _bad_request(f"No model-capable backend is active for {name}")
 
-            catalog, _default = _toolset_model_catalog(name, plugin, config)
+            catalog, _default = _toolset_model_catalog(name, plugin, config, bool(row.get("managed_nous_feature")))
             if model_id not in catalog:
                 raise _bad_request(f"Unknown model {model_id!r} for backend {plugin!r}")
 

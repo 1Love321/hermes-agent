@@ -592,13 +592,15 @@ IMAGEGEN_BACKENDS: dict[str, dict[str, Any]] = {
     "nous": {"display": "Nous Subscription", "config_key": "image_gen", "catalog_fn": _managed_image_catalog}}
 
 
-def _plugin_model_catalog(registry_module: str, plugin_name: str):
+def _plugin_model_catalog(registry_module: str, plugin_name: str, *, managed: Optional[bool] = None):
     """``(catalog_dict, default_model_id)`` for a plugin provider; ``catalog_dict`` is shaped like the legacy
     ``FAL_MODELS`` table so the picker path is shared. ``({}, None)`` if unregistered or no models."""
     registry = _plugin_registry(registry_module)
     try:  # a missing registry / unknown provider surfaces as AttributeError here — same ({}, None) outcome
         provider = registry.get_provider(plugin_name)
-        models = provider.list_models() or []
+        # During setup the selected route isn't on disk yet. Older plugins need no route hint.
+        routed = getattr(provider, "list_models_for_route", None)
+        models = (routed(managed=managed) if managed is not None and callable(routed) else provider.list_models()) or []
         default = provider.default_model()
     except Exception:
         return {}, None
@@ -669,8 +671,11 @@ def _configure_imagegen_model(backend_name: str, config: dict) -> None:
 def _configure_gen_model_for_plugin(section: str, plugin_name: str, config: dict) -> None:
     """Prompt for a model from a plugin-registered image/video gen catalog (video rows keep their historical
     two-space indent)."""
-    catalog_fn = _plugin_image_gen_catalog if section == "image_gen" else _plugin_video_gen_catalog
-    catalog, default_model = catalog_fn(plugin_name)
+    if section == "image_gen":
+        catalog, default_model = _plugin_image_gen_catalog(plugin_name)
+    else:
+        managed = cfg_get(config, section, "provider") == NOUS_MANAGED_PROVIDER
+        catalog, default_model = _plugin_video_gen_catalog(plugin_name, managed=managed)
     _pick_model_from_catalog(catalog, default_model, section, plugin_name, config,
                              row_indent="" if section == "image_gen" else "  ")
 

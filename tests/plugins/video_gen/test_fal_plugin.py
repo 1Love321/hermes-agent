@@ -35,6 +35,20 @@ def test_seedance_26_direct_video_payloads():
                            **({"image_url": start, "end_image_url": "https://example.org/end.png"} if start else {"aspect_ratio": "9:16"})}
 
 
+def test_video_catalog_uses_the_requested_route_before_settings_are_saved():
+    from hermes_cli.tools_config_providers import _plugin_video_gen_catalog
+    from hermes_cli.web_routers.tools import _toolset_model_catalog
+    from plugins.video_gen.fal import FALVideoGenProvider
+
+    video_gen_registry.register_provider(FALVideoGenProvider())
+    for managed in (True, False, True):
+        config = {"video_gen": {"provider": "fal" if managed else "nous"}}
+        cli, _ = _plugin_video_gen_catalog("fal", managed=managed)
+        web, _ = _toolset_model_catalog("video_gen", "fal", config, managed)
+        assert cli == web and "seedance-2.5" in cli
+        assert ("seedance-2.6" in cli) is not managed
+
+
 def test_kling_v3_standard_and_pro_payload_shape():
     """Kling 3.0 (v3 standard/pro): start_image_url on i2v, aspect_ratio
     dropped on i2v (schema derives it from the image), no seed/resolution

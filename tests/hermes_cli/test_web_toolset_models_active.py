@@ -27,7 +27,7 @@ def test_get_toolset_models_returns_current_none_for_inactive_provider():
     def fake_find(name, _cfg, provider):
         return next((r for r in rows if r["name"] == provider), rows[0])
 
-    def fake_catalog(_name, plugin, _cfg):
+    def fake_catalog(_name, plugin, _cfg, _managed):
         return catalogs[plugin]
 
     with (
