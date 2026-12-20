@@ -32,6 +32,7 @@ from agent.skill_utils import (
     iter_skill_index_files,
     parse_frontmatter as _parse_frontmatter,
     SKILL_PROMPT_DESC_LIMIT)
+from tools import skill_ledger, skill_provenance, skill_usage
 from tools.skill_manager_guards import (
     _background_review_delete_guard, _background_review_preflight, _background_review_read_before_write_guard,
     _containing_skills_root, _curator_consolidation_delete_guard, _is_path_redirect, _pinned_guard,
@@ -781,47 +782,55 @@ _ACTION_HANDLERS = {
 
 
 def _record_success(action, name, result, *, file_path, absorbed_into, task_id,
-                    session_id, ledger_before) -> None:
+                    session_id, ledger_before, pending) -> None:
     """Best-effort post-mutation side effects (never break the tool): ledger, prompt-cache
     clear, curator telemetry (which fires ``on_skill_lifecycle`` for plugins)."""
+    # Snapshot now: another operation may change this same file before commit.
+    ledger_entry = None
     with suppress(Exception):
-        from tools import skill_ledger as _ledger
-        _post = _find_skill(name)
-        # delete: consolidation vs prune, and whether the recoverable archive handled it
-        _evidence = ({"absorbed_into": absorbed_into, "archived": bool(result.get("_archived"))}
-                     if action == "delete" else {})
-        _evidence.update({k: v for k, v in (("session_id", session_id), ("file_path", file_path)) if v})
-        _ledger.record_mutation(
-            action, name, before=ledger_before if ledger_before is not None else [],
-            after_root=_post["path"] if _post else None, evidence=_evidence)
+        if skill_ledger.ledger_enabled():
+            post = _find_skill(name)
+            evidence = ({"absorbed_into": absorbed_into, "archived": bool(result.get("_archived"))}
+                        if action == "delete" else {})
+            evidence.update({k: v for k, v in (("session_id", session_id), ("file_path", file_path)) if v})
+            ledger_entry = dict(before=ledger_before or [], after=skill_ledger.snapshot_paths(post["path"] if post else None),
+                                evidence=evidence)
     with suppress(Exception):
         from agent.prompt_builder import clear_skills_system_prompt_cache
         clear_skills_system_prompt_cache(clear_snapshot=True)
+    if pending is None:
+        _publish_success(action, name, result, task_id, session_id, ledger_entry)
+    else:
+        pending.append((action, name, result, task_id, session_id, ledger_entry))
+
+
+def _publish_success(action, name, result, task_id, session_id, ledger_entry) -> None:
+    if ledger_entry is not None:
+        with suppress(Exception):
+            skill_ledger.append_entry(action, name, **ledger_entry)
     # Curator telemetry: only the background review fork marks a skill agent-created
     # (foreground creates belong to the user). A recoverable curator archive keeps its
     # record as STATE_ARCHIVED (`hermes curator status`/`restore`); only a hard delete forgets.
     with suppress(Exception):
-        from tools.skill_usage import bump_patch, forget, record_created
         # During the curator consolidation pass, a verified consolidation must be RECOVERABLE: archival into
         # ~/.hermes/skills/.archive/ is documented as the maximum destructive action the curator may take,
         # and `hermes curator restore` promises the skill can be brought back. Route through the recoverable
         # archive primitive instead of permanent rmtree so a misjudged consolidation can be undone (#29912).
         # Foreground, user-directed deletes keep their existing hard-delete semantics.
-        from tools.skill_provenance import is_background_review
         if action == "create":
-            record_created(name, agent_created=is_background_review(),
-                           task_id=task_id, session_id=session_id)
+            skill_usage.record_created(name, agent_created=skill_provenance.is_background_review(),
+                                       task_id=task_id, session_id=session_id)
         elif action in {"patch", "edit", "write_file", "remove_file"}:
-            bump_patch(name, action=action, task_id=task_id, session_id=session_id)
+            skill_usage.bump_patch(name, action=action, task_id=task_id, session_id=session_id)
         elif action == "delete" and not result.get("_archived"):
-            forget(name)
+            skill_usage.forget(name)
 
 
 def skill_manage(
     action: str, name: str, content: str | None = None, category: str | None = None, file_path: str | None = None,
     file_content: str | None = None, old_string: str | None = None, new_string: str | None = None,
     replace_all: bool = False, absorbed_into: str | None = None, task_id: str | None = None,
-    session_id: str | None = None, operations=None) -> str:
+    session_id: str | None = None, operations=None, *, _pending=None) -> str:
     """Dispatch to the action handler -> JSON string. ``operations`` (atomic batch shape,
     see _skill_manage_batch) overrides the flat fields."""
     if operations is not None:
@@ -853,9 +862,8 @@ def skill_manage(
         # mutation — any actor — lands in the append-only JSONL ledger with before/after blobs.
         _ledger_before = None
         with suppress(Exception):
-            from tools import skill_ledger as _ledger
             _pre = _find_skill(name)
-            _ledger_before = _ledger.capture_before(
+            _ledger_before = skill_ledger.capture_before(
                 _pre["path"] if _pre else None, complete_package=(action == "delete"), skill=name)
         handler = _ACTION_HANDLERS.get(action, lambda a: _err(
             f"Unknown action '{action}'. Use: create, edit, patch, delete, write_file, remove_file"))
@@ -865,7 +873,7 @@ def skill_manage(
         if result.get("success"):
             _record_success(
                 action, name, result, file_path=file_path, absorbed_into=absorbed_into,
-                task_id=task_id, session_id=session_id, ledger_before=_ledger_before)
+                task_id=task_id, session_id=session_id, ledger_before=_ledger_before, pending=_pending)
     return json.dumps(result, ensure_ascii=False)
 
 

@@ -78,6 +78,35 @@ class TestSkillManageBatch(unittest.TestCase):
         self.assertIn("Step 1.", content)       # patch undone
         self.assertNotIn("Step ONE.", content)
 
+        from tools import skill_ledger, skill_usage
+
+        self.assertEqual([e["action"] for e in skill_ledger.list_entries("probe")], ["create"])
+        self.assertEqual(skill_usage.load_usage()["probe"].get("patch_count", 0), 0)
+        retry = self._call("probe", [{"action": "patch", "old_string": "Step 1.", "new_string": "Step ONE."}])
+        self.assertTrue(retry["success"], retry)
+        self.assertEqual([e["action"] for e in skill_ledger.list_entries("probe")], ["patch", "create"])
+        self.assertEqual(skill_usage.load_usage()["probe"]["patch_count"], 1)
+
+    def test_committed_patches_keep_each_intermediate_revision(self):
+        from pathlib import Path
+
+        from tools import skill_ledger
+
+        result = self._call("probe", [
+            {"action": "create", "content": SK.format(n="probe")},
+            {"action": "patch", "old_string": "Step 1.", "new_string": "Step 2."},
+            {"action": "patch", "old_string": "Step 2.", "new_string": "Step 3."},
+        ])
+        self.assertTrue(result["success"], result)
+        last, first, created = skill_ledger.list_entries("probe")
+        self.assertEqual(created["after"], first["before"])
+        self.assertEqual(first["after"], last["before"])
+        path = Path(self.home, "skills", "probe", "SKILL.md")
+        for entry, step in ((last, "Step 2."), (first, "Step 1.")):
+            ok, message = skill_ledger.rollback_entry(entry["id"])
+            self.assertTrue(ok, message)
+            self.assertIn(step, path.read_text())
+
     def test_failed_create_batch_removes_partial_skill(self):
         r = self._call("fresh", [
             {"action": "create", "content": SK.format(n="fresh")},
