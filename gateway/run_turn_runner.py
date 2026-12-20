@@ -1052,13 +1052,16 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
         self._live_resume_history = None
         if api is not None and api['history'] is not None:
             history = api['history']
-            tail = history[-1] if history else None
-            if api.get('resume_unanswered') and isinstance(tail, dict) and tail.get('role') == 'user':
-                # The door's re-run continues the row its failed attempt persisted (#115325). Only a
-                # bare user tail: a tool suffix is completed work the re-run must still see.
-                from agent.session_persistence import adopt_unanswered_turn
+            if api.get('resume_unanswered'):
                 history = list(history)
-                adopt_unanswered_turn(history, api['content'], agent)
+                tail = history[-1] if history else None
+                if isinstance(tail, dict) and tail.get('role') == 'user':
+                    # The door's re-run continues the row its failed attempt persisted (#115325). Only a
+                    # bare user tail: a tool suffix is completed work the re-run must still see.
+                    from agent.session_persistence import adopt_unanswered_turn
+                    adopt_unanswered_turn(history, api['content'], agent)
+                from session_rules.turns import repair_message_sequence
+                repair_message_sequence(None, history, store_read=True)
             self._live_resume_history = history
             return history, None, _collect_history_media_paths(history)
         # Transcript rows ({role, content, timestamp}) lose timestamps; interrupt-path agent messages

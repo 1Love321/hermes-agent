@@ -462,7 +462,7 @@ def admit_durable_turn_lease(
                 )
         if adoption:
             from agent.session_persistence import adopt_unanswered_turn
-            from session_rules.turns import message_uid_or_none
+            from session_rules.turns import message_uid_or_none, repair_message_sequence
 
             if agent.session_id != session_id or not adopt_unanswered_turn(
                 reloaded, adoption[0]["content"], agent,
@@ -475,6 +475,10 @@ def admit_durable_turn_lease(
                     "error": "stale_turn_retry", "failure_reason": "stale_turn_retry", "failure_retryable": False,
                 }
                 return admission
+            # Raw rows were kept only to validate and pop the adopted trailing user turn; now
+            # run store-read repair on the remaining durable prefix so earlier zero-receipt
+            # side-effecting batches still project UNKNOWN.
+            repair_message_sequence(None, reloaded, store_read=True)
         if reload_needed:
             # Decide on the stored rows alone: an unknown row that reloads nothing keeps the
             # caller's history, which already holds any carried input below.

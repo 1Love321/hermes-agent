@@ -1694,7 +1694,7 @@ def _rows_to_conversation(holder: StoreHolder, rows, *, session_id: str, include
     messages = _strip_stale_tool_call_markers(_strip_background_review_harness(messages))
     if repair_alternation and messages:
         from session_rules.turns import repair_message_sequence
-        repaired = repair_message_sequence(None, messages)
+        repaired = repair_message_sequence(None, messages, store_read=True)
         if repaired:
             logger.info("Repaired %d message-alternation violation(s) while "
                 "restoring session %s — durable transcript kept them, "

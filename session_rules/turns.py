@@ -16,7 +16,9 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from persistence.conversation.messages import CONTENT_JSON_PREFIX, CONTENT_REFUSED_DISPLAY_KIND
-from session_rules.recovery import project_partial_batches
+from session_rules.recovery import (
+    PROVISIONAL_FINISH_REASONS, is_projected_orphan, project_partial_batches, project_store_read_batches,
+)
 from session_rules.replay_blocks import (
     ORDERED_REPLAY_SIDECARS, carry_into_codex_items, carry_into_ordered_sidecar, resync_ordered_sidecar,
 )
@@ -1507,18 +1509,23 @@ def _retire_dropped_row(kept: list[dict], dropped: dict[str, Any], leading: list
     """A durable row the repair drops was still handed to the caller, so the survivor before it stands
     for it. Left unnamed, an in-place compaction takes it for a row another surface appended and
     re-sequences it behind the running turn. A drop with no survivor before it waits in *leading*."""
-    if not kept:
+    # Skip replay-only projected notices so compaction coverage never drops real absorbed IDs.
+    target = next((r for r in reversed(kept) if isinstance(r, dict) and not is_projected_orphan(r)), None)
+    if target is None:
         leading.append(dropped)
-    elif isinstance(kept[-1], dict):
-        _count_unnamed_row(kept[-1], dropped)
-        _remember_absorbed_row(kept[-1], dropped, folded=False)
+    else:
+        _count_unnamed_row(target, dropped)
+        _remember_absorbed_row(target, dropped, folded=False)
 
 
 def _retire_leading_drops(kept: list[dict], leading: list[dict]) -> None:
     """Rows dropped ahead of the first survivor sit right before its own row, so it stands for them."""
-    for dropped in leading if kept and isinstance(kept[0], dict) else ():
-        _count_unnamed_row(kept[0], dropped)
-        _remember_absorbed_row(kept[0], dropped, folded=False)
+    target = next((r for r in kept if isinstance(r, dict) and not is_projected_orphan(r)), None)
+    if target is None:
+        return
+    for dropped in leading:
+        _count_unnamed_row(target, dropped)
+        _remember_absorbed_row(target, dropped, folded=False)
 
 
 def _merge_consecutive_assistants(messages: list[dict]) -> tuple[list[dict], int]:
@@ -1533,7 +1540,7 @@ def _merge_consecutive_assistants(messages: list[dict]) -> tuple[list[dict], int
             and not _is_codex_interim(msg) and not _is_codex_interim(prev)
         ):
             # A provisional verification candidate is superseded, not unioned.
-            if prev.get("finish_reason") in {"verification_required", "verify_hook_continue"}:
+            if prev.get("finish_reason") in PROVISIONAL_FINISH_REASONS:
                 _count_unnamed_row(msg, prev)
                 _remember_absorbed_row(msg, prev, folded=False)
                 collapsed[-1] = msg
@@ -1633,10 +1640,12 @@ def _merge_consecutive_users(messages: list[dict]) -> tuple[list[dict], int]:
     return merged, repairs
 
 
-_SEQUENCE_REPAIR_PASSES = (
-    project_partial_batches, _merge_consecutive_assistants, drop_stray_tool_results, prune_unanswered_tool_calls,
+_COMMON_REPAIR_PASSES = (
+    _merge_consecutive_assistants, drop_stray_tool_results, prune_unanswered_tool_calls,
     order_tool_results_by_call, _merge_consecutive_users,
 )
+_SEQUENCE_REPAIR_PASSES = (project_partial_batches, *_COMMON_REPAIR_PASSES)
+_STORE_READ_REPAIR_PASSES = (project_store_read_batches, *_COMMON_REPAIR_PASSES)
 
 def _normalize_sentinel_encoded_content(messages: list[dict]) -> None:
     """Decode any sentinel-encoded row content in place before the alternation passes run, so an
@@ -1654,13 +1663,14 @@ def _normalize_sentinel_encoded_content(messages: list[dict]) -> None:
             # it makes the append-only flush re-append this user turn as a duplicate.
 
 
-def repair_message_sequence(agent, messages: list[dict]) -> int:
+def repair_message_sequence(agent, messages: list[dict], *, store_read: bool = False) -> int:
     """Collapse malformed role-alternation left in the live history; returns repair count.
     Providers require strict alternation after the system message (violations: silent empty
     responses or 400s); this is the pre-call belt for host-fed, resumed or replayed histories.
     Passes in order: decode any sentinel-encoded multimodal rows (so an image is not merged as text);
-    project missing effects from durable batches; merge consecutive assistants (so the tool_call-id union is
-    known); the tool-run passes of ``session_rules.tool_result_order``; merge consecutive user turns.
+    project missing effects from durable batches (including zero-result batches when ``store_read=True``);
+    merge consecutive assistants (so the tool_call-id union is known); the tool-run passes of
+    ``session_rules.tool_result_order``; merge consecutive user turns.
     A user turn directly after an assistant turn is valid and left alone.
     """
     if not messages:
@@ -1668,7 +1678,7 @@ def repair_message_sequence(agent, messages: list[dict]) -> int:
     _normalize_sentinel_encoded_content(messages)
     repairs = 0
     current = messages
-    for repair_pass in _SEQUENCE_REPAIR_PASSES:
+    for repair_pass in (_STORE_READ_REPAIR_PASSES if store_read else _SEQUENCE_REPAIR_PASSES):
         current, made = repair_pass(current)
         repairs += made
     if repairs > 0:
