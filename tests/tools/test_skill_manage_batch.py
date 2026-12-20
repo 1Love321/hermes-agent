@@ -108,12 +108,22 @@ class TestSkillManageBatch(unittest.TestCase):
             self.assertIn(step, path.read_text())
 
     def test_failed_create_batch_removes_partial_skill(self):
-        r = self._call("fresh", [
+        from tools import skill_usage
+
+        ops = [
             {"action": "create", "content": SK.format(n="fresh")},
-            {"action": "write_file", "file_path": "../escape.md", "file_content": "x"},
-        ])
-        self.assertFalse(r["success"])
-        self.assertFalse(os.path.exists(os.path.join(self.home, "skills", "fresh")))
+            {"action": "write_file", "file_path": "references/a.md", "file_content": "a"},
+        ]
+        bad = {"action": "write_file", "file_path": "../escape.md", "file_content": "x"}
+        with patch.object(skill_usage, "_emit_skill_lifecycle") as emit:
+            r = self._call("fresh", [*ops, bad])
+            self.assertEqual(r["failed_index"], 2)
+            self.assertFalse(os.path.exists(os.path.join(self.home, "skills", "fresh")))
+            emit.assert_not_called()
+            self.assertNotIn("fresh", skill_usage.load_usage())
+            self.assertTrue(self._call("fresh", ops)["success"])
+            self.assertEqual([event.args for event in emit.call_args_list],
+                             [("fresh", "created"), ("fresh", "edited")])
 
     def test_validation_rules(self):
         # delete as SOLE op routes to the real delete (works)
