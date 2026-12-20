@@ -54,10 +54,9 @@ describe('notification tray QR code', () => {
     const img = await within(promo).findByRole('img', { name: copy.mobileApp.qrLabel })
     expect(img.getAttribute('src')).toContain(encodeURIComponent('https://google.com/'))
 
-
     fireEvent.click(within(promo).getByRole('button', { name: new RegExp(copy.mobileApp.action) }))
     expect(openExternal).toHaveBeenCalledWith(new URL(MOBILE_APP_DOWNLOAD_URL).toString())
-    await waitFor(() => expect(document.activeElement).toBe(bell))
+    await waitFor(() => expect(window.document.activeElement).toBe(bell))
 
     // Reopen and dismiss the promo strip: focus moves into the scroll list, persistence writes to localStorage, and empty state remains intact.
     fireEvent.click(bell)
@@ -67,7 +66,7 @@ describe('notification tray QR code', () => {
 
     expect($trayMobileQrDismissed.get()).toBe(true)
     expect(window.localStorage.getItem('hermes.desktop.notificationTray.mobileQrDismissed.v1')).toBe('true')
-    expect(document.activeElement).toBe(reopenedTray.querySelector('[data-slot="tray-scroll"]'))
+    expect(window.document.activeElement).toBe(reopenedTray.querySelector('[data-slot="tray-scroll"]'))
     expect(within(reopenedTray).queryByRole('complementary', { name: copy.mobileApp.title })).toBeNull()
     expect(within(reopenedTray).getByText(copy.tray.empty)).toBeTruthy()
   })
