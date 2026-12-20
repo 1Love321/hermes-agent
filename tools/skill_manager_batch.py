@@ -259,6 +259,21 @@ def _rollback(snapshots, find_skill, results):
 _ADVISORY_KEYS = ("lint_warnings", "lint_hint")
 
 
+def _run_batch_op(dispatch, op, **kwargs):
+    # The registry catches handler exceptions outside this transaction. Convert
+    # them here while the snapshots are still available for rollback.
+    try:
+        raw = dispatch(op, **kwargs)
+    except Exception as exc:
+        logger.exception("Skill batch operation raised; attempting rollback")
+        return {"success": False, "error": f"{type(exc).__name__}: {exc}"}
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        parsed = None
+    return parsed if isinstance(parsed, dict) else {"success": False, "error": "unparseable op result"}
+
+
 def _skill_manage_batch(operations, default_name: str | None = None, task_id: str | None = None,
                         session_id: str | None = None) -> str:
     """Apply operations atomically: every touched skill is snapshotted first and any
@@ -311,12 +326,8 @@ def _skill_manage_batch(operations, default_name: str | None = None, task_id: st
         token = _smt._skill_gate_bypass.set(True)
         try:
             for i, op in enumerate(operations):
-                raw = _smt._skill_manage_from({**op, "name": names[i], "operations": None},
-                                              task_id=task_id, session_id=session_id, _pending=pending)
-                try:
-                    parsed = json.loads(raw)
-                except Exception:
-                    parsed = {"success": False, "error": "unparseable op result"}
+                parsed = _run_batch_op(_smt._skill_manage_from, {**op, "name": names[i], "operations": None},
+                                       task_id=task_id, session_id=session_id, _pending=pending)
                 if not parsed.get("success"):
                     note, rollback_failed = _rollback(snapshots, _smt._find_skill, results)
                     fail = {  # key order is wire-visible

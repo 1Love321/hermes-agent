@@ -107,6 +107,20 @@ class TestSkillManageBatch(unittest.TestCase):
             self.assertTrue(ok, message)
             self.assertIn(step, path.read_text())
 
+    def test_operation_exception_rolls_back_creation(self):
+        from tools import skill_ledger, skill_usage
+
+        # Exceed the filesystem component limit, not the tool's content limit.
+        r = self._call("fresh", [
+            {"action": "create", "content": SK.format(n="fresh")},
+            {"action": "write_file", "file_path": "references/" + "x" * 300 + ".md", "file_content": "x"},
+        ])
+        self.assertEqual(r["failed_index"], 1)
+        self.assertIn("all touched skills rolled back", r["error"])
+        self.assertFalse(os.path.exists(os.path.join(self.home, "skills", "fresh")))
+        self.assertEqual(skill_ledger.list_entries("fresh"), [])
+        self.assertNotIn("fresh", skill_usage.load_usage())
+
     def test_failed_create_batch_removes_partial_skill(self):
         from tools import skill_usage
 
